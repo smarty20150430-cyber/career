@@ -308,7 +308,7 @@
                 </div>
 
                 <!-- RIGHT COLUMN: CareerNet AI Feedback & Alignment Panel (5 cols on lg) -->
-                <div id="feedback-panel" class="lg:col-span-5 space-y-5 lg:sticky lg:top-20 scroll-mt-20">
+                <div id="feedback-panel" class="lg:col-span-5 space-y-5 scroll-mt-20">
                     <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
                         <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-4">
                             <div class="flex items-center gap-2">
@@ -1353,6 +1353,8 @@
 
             container.classList.remove('hidden');
             copyBtn.classList.remove('hidden');
+            // 결과가 화면 밖에 생기지 않도록 피드백 리포트 위치로 이동
+            setTimeout(() => document.getElementById('feedback-panel').scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
         }
 
         function copyFeedbackToClipboard() {
