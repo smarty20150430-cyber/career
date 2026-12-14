@@ -1,0 +1,1883 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>커리어넷(CareerNet) 기준 진로희망 작성 및 피드백 시스템</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Noto Sans KR & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Noto Sans KR"', 'Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            200: '#c7d2fe',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                            800: '#3730a3',
+                            900: '#312e81',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Noto Sans KR', 'Inter', sans-serif;
+            background-color: #f8fafc;
+            color: #0f172a;
+        }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-6px); }
+            40%, 80% { transform: translateX(6px); }
+        }
+        .animate-shake {
+            animation: shake 0.35s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.3s ease-out forwards;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-50 text-slate-800 antialiased selection:bg-brand-100 selection:text-brand-800">
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- Top Navigation Header -->
+    <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <!-- Brand Logo & Title -->
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-600 to-blue-600 flex items-center justify-center text-white shadow-md shadow-brand-500/20">
+                    <i class="fa-solid fa-compass text-lg"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="text-base sm:text-lg font-bold text-slate-900 tracking-tight">진로희망 작성 & 피드백</h1>
+                        <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-brand-50 text-brand-700 border border-brand-200">
+                            커리어넷(CareerNet) 표준분류
+                        </span>
+                    </div>
+                    <p class="text-xs text-slate-500 hidden sm:block">한국직업능력연구원 커리어넷 직업군 기준 진로설계 지원</p>
+                </div>
+            </div>
+
+            <!-- Mode Switcher Buttons -->
+            <nav class="flex items-center gap-2 bg-slate-100 p-1 rounded-xl border border-slate-200">
+                <button id="btn-mode-student" onclick="switchToStudentMode()" class="px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all flex items-center gap-1.5 bg-white text-brand-700 shadow-sm">
+                    <i class="fa-solid fa-pen-to-square"></i>
+                    <span>학생 작성</span>
+                </button>
+                <button id="btn-mode-admin" onclick="openAdminAuthModal()" class="px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all flex items-center gap-1.5 text-slate-600 hover:text-slate-900">
+                    <i id="admin-lock-icon" class="fa-solid fa-lock text-xs"></i>
+                    <span>관리자</span>
+                    <span id="header-submission-count" class="hidden ml-0.5 px-1.5 py-0.5 rounded-full text-[11px] bg-slate-200 text-slate-700 font-bold">0</span>
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+        <!-- ===================================================================== -->
+        <!-- VIEW 1: STUDENT PORTAL (학생 진로희망 작성 및 커리어넷 피드백) -->
+        <!-- ===================================================================== -->
+        <section id="student-view" class="space-y-6 animate-fade-in">
+            <!-- Info Banner -->
+            <div class="bg-gradient-to-r from-brand-700 via-brand-600 to-blue-600 rounded-2xl p-5 sm:p-6 text-white shadow-lg shadow-brand-600/15 relative overflow-hidden">
+                <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div class="space-y-1.5">
+                        <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/15 text-xs font-medium backdrop-blur-sm">
+                            <i class="fa-solid fa-circle-info"></i>
+                            <span>학교생활기록부 진로활동 기재요령 반영</span>
+                        </div>
+                        <h2 class="text-xl sm:text-2xl font-bold tracking-tight">나의 진로 희망 사항을 커리어넷 분류에 맞춰 작성해보세요</h2>
+                        <p class="text-sm text-brand-100 max-w-2xl leading-relaxed">
+                            학번과 이름을 입력하고 <strong>커리어넷(CareerNet) 공식 직업분류</strong>에 따라 희망 분야를 선택하면, 직업군 일치 여부와 진로 희망 사유에 대한 맞춤형 피드백을 즉시 받을 수 있습니다.
+                        </p>
+                    </div>
+                    <a href="https://www.career.go.kr/cloud/w/job/list" target="_blank" rel="noopener noreferrer" class="self-start md:self-center shrink-0 inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white text-brand-700 hover:bg-brand-50 font-semibold text-sm shadow-sm transition-all">
+                        <span>커리어넷 직업백과 열기</span>
+                        <i class="fa-solid fa-arrow-up-right-from-square text-xs"></i>
+                    </a>
+                </div>
+                <!-- Decorative background icon -->
+                <i class="fa-solid fa-graduation-cap absolute -right-4 -bottom-6 text-8xl text-white/10 pointer-events-none"></i>
+            </div>
+
+            <!-- Two-Column Workspace -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+                <!-- LEFT COLUMN: Student Input Form (7 cols on lg) -->
+                <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-7 space-y-6">
+                    <div class="border-b border-slate-100 pb-4 flex items-center justify-between">
+                        <div>
+                            <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+                                <span class="w-6 h-6 rounded-full bg-brand-600 text-white text-xs flex items-center justify-center font-bold">1</span>
+                                진로 희망 사항 입력서
+                            </h3>
+                            <p class="text-xs text-slate-500 mt-0.5">모든 항목을 작성한 후 피드백 받기 및 최종 제출을 진행해주세요.</p>
+                        </div>
+                        <button type="button" onclick="resetStudentForm()" class="text-xs text-slate-500 hover:text-slate-800 flex items-center gap-1 px-2.5 py-1.5 rounded-lg hover:bg-slate-100 transition-colors">
+                            <i class="fa-solid fa-rotate-left"></i>
+                            <span>초기화</span>
+                        </button>
+                    </div>
+
+                    <form id="career-form" class="space-y-5" onsubmit="handleFormSubmit(event)">
+                        <!-- Step 1: Student ID & Name -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label for="student-id" class="block text-sm font-semibold text-slate-700 mb-1.5">
+                                    학번 <span class="text-rose-500">*</span>
+                                </label>
+                                <div class="relative">
+                                    <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                                        <i class="fa-solid fa-id-card text-sm"></i>
+                                    </span>
+                                    <input type="text" id="student-id" maxlength="10" placeholder="예: 10315 (1학년 3반 15번)" oninput="updateStudentIdBadge()"
+                                        class="w-full pl-10 pr-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-all">
+                                </div>
+                                <p id="student-id-hint" class="text-xs text-slate-500 mt-1 flex items-center gap-1">
+                                    <span>숫자 4~5자리 학번을 입력하세요.</span>
+                                </p>
+                            </div>
+
+                            <div>
+                                <label for="student-name" class="block text-sm font-semibold text-slate-700 mb-1.5">
+                                    이름 <span class="text-rose-500">*</span>
+                                </label>
+                                <div class="relative">
+                                    <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                                        <i class="fa-solid fa-user text-sm"></i>
+                                    </span>
+                                    <input type="text" id="student-name" maxlength="20" placeholder="예: 김민준"
+                                        class="w-full pl-10 pr-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-all">
+                                </div>
+                                <p class="text-xs text-slate-500 mt-1">실명을 정확히 입력해주세요.</p>
+                            </div>
+                        </div>
+
+                        <!-- Step 2: CareerNet Field Search & Selector -->
+                        <div class="pt-2 border-t border-slate-100 space-y-3">
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                <label for="careernet-field" class="block text-sm font-semibold text-slate-700">
+                                    진로 희망분야 (커리어넷 직업분류 기준) <span class="text-rose-500">*</span>
+                                </label>
+                                <span class="text-xs font-medium text-brand-600 bg-brand-50 px-2.5 py-0.5 rounded-full self-start sm:self-auto">
+                                    커리어넷 22개 표준 직업군 수록
+                                </span>
+                            </div>
+
+                            <!-- Quick Keyword Finder for CareerNet Field -->
+                            <div class="bg-slate-50 p-3 rounded-xl border border-slate-200/80 space-y-2">
+                                <label for="job-keyword-search" class="text-xs font-semibold text-slate-600 flex items-center gap-1.5">
+                                    <i class="fa-solid fa-magnifying-glass text-brand-600"></i>
+                                    <span>어떤 분야를 선택할지 헷갈린다면? 관심 직업을 검색해보세요!</span>
+                                </label>
+                                <div class="relative">
+                                    <input type="text" id="job-keyword-search" placeholder="예: 간호사, AI개발자, 교사, 변호사, PD, 셰프, 반도체, 수의사..." oninput="handleKeywordSearch(this.value)"
+                                        class="w-full px-3.5 py-2 rounded-lg border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+                                </div>
+                                <div id="keyword-search-results" class="hidden flex-wrap gap-1.5 pt-1"></div>
+                            </div>
+
+                            <!-- Official CareerNet Select Dropdown -->
+                            <div>
+                                <select id="careernet-field" onchange="handleFieldChange(this.value)"
+                                    class="w-full px-3.5 py-3 rounded-xl border border-slate-300 bg-white text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-all">
+                                    <option value="">-- 커리어넷(CareerNet) 진로 희망분야를 선택하세요 --</option>
+                                </select>
+                            </div>
+
+                            <!-- Selected CareerNet Category Guide Card -->
+                            <div id="careernet-guide-card" class="hidden rounded-xl bg-brand-50/70 border border-brand-200 p-4 space-y-2.5 animate-fade-in">
+                                <div class="flex items-start justify-between gap-2">
+                                    <div>
+                                        <span class="text-[11px] font-bold uppercase tracking-wider text-brand-600">선택된 커리어넷 표준 직업군</span>
+                                        <h4 id="guide-title" class="text-base font-bold text-slate-900"></h4>
+                                    </div>
+                                    <span id="guide-group-badge" class="px-2.5 py-1 rounded-lg bg-white text-brand-700 text-xs font-semibold border border-brand-200 shrink-0"></span>
+                                </div>
+                                <p id="guide-desc" class="text-xs sm:text-sm text-slate-600 leading-relaxed"></p>
+                                <div>
+                                    <span class="text-xs font-semibold text-slate-700 block mb-1.5">대표 직업 (클릭 시 세부 희망직업 자동입력):</span>
+                                    <div id="guide-jobs" class="flex flex-wrap gap-1.5"></div>
+                                </div>
+                                <div class="pt-1 border-t border-brand-200/60 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600">
+                                    <span><strong class="text-slate-700">핵심역량:</strong> <span id="guide-skills"></span></span>
+                                    <span><strong class="text-slate-700">관련학과:</strong> <span id="guide-majors"></span></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Step 3: Specific Desired Job -->
+                        <div>
+                            <label for="specific-job" class="block text-sm font-semibold text-slate-700 mb-1.5">
+                                세부 희망 직업 <span id="specific-job-required" class="text-rose-500">*</span>
+                            </label>
+                            <input type="text" id="specific-job" maxlength="40" placeholder="예: 인공지능(AI) 엔지니어, 임상간호사, 중등 수학교사 등" oninput="checkInstantAlignment()"
+                                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-all">
+                            
+                            <!-- Real-time Mismatch Alert Banner -->
+                            <div id="realtime-mismatch-box" class="hidden mt-2 p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 flex items-start gap-2.5">
+                                <i class="fa-solid fa-triangle-exclamation text-amber-600 mt-0.5 text-sm"></i>
+                                <div class="flex-1 space-y-1.5">
+                                    <p id="realtime-mismatch-text" class="leading-relaxed"></p>
+                                    <button type="button" id="btn-apply-suggested-field" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-600 text-white font-semibold hover:bg-amber-700 transition-colors">
+                                        <i class="fa-solid fa-wand-magic-sparkles"></i>
+                                        <span>추천 커리어넷 분야로 자동 변경하기</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Step 4: Reason & Exploration Plan -->
+                        <div>
+                            <div class="flex items-center justify-between mb-1.5">
+                                <label for="career-reason" class="block text-sm font-semibold text-slate-700">
+                                    진로 희망 사유 및 향후 노력 계획 <span class="text-rose-500">*</span>
+                                </label>
+                                <span id="reason-char-count" class="text-xs text-slate-400 font-medium">0 / 500자</span>
+                            </div>
+                            <textarea id="career-reason" rows="4" maxlength="500" oninput="updateCharCount()"
+                                placeholder="이 분야와 직업을 희망하게 된 계기, 나의 흥미·적성과의 연결점, 그리고 학교생활에서 실천할 진로 탐색 계획을 구체적으로 작성해보세요. (최소 20자 이상 권장)"
+                                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-all leading-relaxed"></textarea>
+                            <div class="flex flex-wrap gap-1.5 mt-1.5">
+                                <span class="text-[11px] text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md">💡 작성 팁: ① 관심 계기</span>
+                                <span class="text-[11px] text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md">② 나의 강점/역량</span>
+                                <span class="text-[11px] text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md">③ 탐구 및 독서 계획</span>
+                            </div>
+                        </div>
+
+                        <!-- Action Buttons -->
+                        <div class="pt-3 border-t border-slate-100 flex flex-col sm:flex-row gap-3">
+                            <button type="button" id="btn-get-feedback" onclick="generateCareerFeedback()"
+                                class="flex-1 py-3 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm shadow-sm transition-all flex items-center justify-center gap-2">
+                                <i class="fa-solid fa-sparkles text-amber-400"></i>
+                                <span>커리어넷 기준 피드백 받기</span>
+                            </button>
+                            <button type="submit" id="btn-submit-career"
+                                class="flex-1 py-3 px-4 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold text-sm shadow-md shadow-brand-600/20 transition-all flex items-center justify-center gap-2">
+                                <i class="fa-solid fa-paper-plane"></i>
+                                <span>진로희망 최종 제출하기</span>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- RIGHT COLUMN: CareerNet AI Feedback & Alignment Panel (5 cols on lg) -->
+                <div class="lg:col-span-5 space-y-5">
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+                        <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-4">
+                            <div class="flex items-center gap-2">
+                                <span class="w-6 h-6 rounded-full bg-emerald-600 text-white text-xs flex items-center justify-center font-bold">2</span>
+                                <h3 class="text-lg font-bold text-slate-900">커리어넷 진로 피드백 리포트</h3>
+                            </div>
+                            <button type="button" id="btn-copy-feedback" onclick="copyFeedbackToClipboard()" class="hidden text-xs font-semibold text-slate-600 hover:text-brand-700 bg-slate-100 hover:bg-brand-50 px-2.5 py-1.5 rounded-lg transition-colors flex items-center gap-1">
+                                <i class="fa-regular fa-copy"></i>
+                                <span>내용 복사</span>
+                            </button>
+                        </div>
+
+                        <!-- Empty State before feedback -->
+                        <div id="feedback-empty-state" class="py-10 px-4 text-center space-y-3">
+                            <div class="w-14 h-14 rounded-2xl bg-slate-100 text-slate-400 mx-auto flex items-center justify-center text-2xl">
+                                <i class="fa-solid fa-clipboard-check"></i>
+                            </div>
+                            <h4 class="text-base font-bold text-slate-700">아직 생성된 피드백이 없습니다</h4>
+                            <p class="text-xs sm:text-sm text-slate-500 leading-relaxed max-w-xs mx-auto">
+                                왼쪽 양식에 학번, 이름, 커리어넷 희망분야와 사유를 작성한 뒤 <strong>[커리어넷 기준 피드백 받기]</strong> 버튼을 눌러보세요.
+                            </p>
+                            <div class="pt-2 text-left bg-slate-50 rounded-xl p-3.5 border border-slate-200/70 space-y-1.5 text-xs text-slate-600">
+                                <p class="font-semibold text-slate-800"><i class="fa-solid fa-check text-emerald-600 mr-1"></i>피드백 제공 항목</p>
+                                <p>• 선택한 직업과 커리어넷 표준 직업분류 일치 여부 진단</p>
+                                <p>• 진로 희망 사유의 구체성 및 학생부 기록용 조언</p>
+                                <p>• 추천 고교 선택과목 및 심화 탐구 활동 제안</p>
+                            </div>
+                        </div>
+
+                        <!-- Loading State -->
+                        <div id="feedback-loading-state" class="hidden py-12 px-4 text-center space-y-4">
+                            <div class="w-12 h-12 border-4 border-brand-200 border-t-brand-600 rounded-full animate-spin mx-auto"></div>
+                            <div class="space-y-1">
+                                <h4 class="text-base font-bold text-slate-800">커리어넷 표준분류 대조 및 피드백 생성 중...</h4>
+                                <p class="text-xs text-slate-500">작성하신 진로 희망 분야와 사유를 꼼꼼히 분석하고 있습니다.</p>
+                            </div>
+                        </div>
+
+                        <!-- Active Feedback Result -->
+                        <div id="feedback-result-container" class="hidden space-y-4 animate-fade-in">
+                            <!-- Alignment Status Banner -->
+                            <div id="fb-alignment-card" class="p-4 rounded-xl border">
+                                <div class="flex items-center justify-between mb-1.5">
+                                    <span class="text-xs font-bold uppercase tracking-wider">커리어넷 직업군 분류 진단</span>
+                                    <span id="fb-alignment-badge" class="px-2.5 py-0.5 rounded-full text-xs font-bold"></span>
+                                </div>
+                                <p id="fb-alignment-text" class="text-sm leading-relaxed"></p>
+                            </div>
+
+                            <!-- Reason & Writing Feedback -->
+                            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2">
+                                <h4 class="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+                                    <i class="fa-solid fa-comment-dots text-brand-600"></i>
+                                    <span>진로 희망 사유 첨삭 피드백</span>
+                                </h4>
+                                <p id="fb-reason-text" class="text-sm text-slate-700 leading-relaxed"></p>
+                            </div>
+
+                            <!-- Recommended Subjects & Activities -->
+                            <div class="p-4 rounded-xl bg-blue-50/60 border border-blue-200/80 space-y-2.5">
+                                <h4 class="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+                                    <i class="fa-solid fa-book-open-reader text-blue-600"></i>
+                                    <span>추천 고교 선택과목 및 진로탐구 활동</span>
+                                </h4>
+                                <ul id="fb-activities-list" class="space-y-1.5 text-xs sm:text-sm text-slate-700"></ul>
+                            </div>
+
+                            <!-- Related CareerNet Jobs -->
+                            <div class="p-4 rounded-xl bg-emerald-50/60 border border-emerald-200/80 space-y-2">
+                                <h4 class="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+                                    <i class="fa-solid fa-compass text-emerald-600"></i>
+                                    <span>커리어넷 연계 탐색 추천 직업</span>
+                                </h4>
+                                <div id="fb-related-jobs" class="flex flex-wrap gap-1.5"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- VIEW 2: ADMIN DASHBOARD (관리자 비밀번호 인증 후 표시) -->
+        <!-- ===================================================================== -->
+        <section id="admin-view" class="hidden space-y-6 animate-fade-in">
+            <!-- Admin Header Bar -->
+            <div class="bg-slate-900 text-white rounded-2xl p-5 sm:p-6 shadow-lg flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div class="space-y-1">
+                    <div class="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30 text-xs font-semibold">
+                        <i class="fa-solid fa-shield-halved"></i>
+                        <span>관리자 인증 완료</span>
+                    </div>
+                    <h2 class="text-xl sm:text-2xl font-bold">학생 진로희망 제출 현황 및 통합 관리</h2>
+                    <p class="text-xs sm:text-sm text-slate-300">학생들이 제출한 커리어넷 기준 진로 희망 사항을 조회하고, 교사 피드백 작성 및 엑셀(CSV) 내보내기를 수행할 수 있습니다.</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <button onclick="exportSubmissionsToCSV()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs sm:text-sm transition-all flex items-center gap-2 shadow-sm">
+                        <i class="fa-solid fa-file-excel"></i>
+                        <span>CSV(엑셀) 다운로드</span>
+                    </button>
+                    <button onclick="lockAdminMode()" class="px-4 py-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-200 font-semibold text-xs sm:text-sm transition-all flex items-center gap-2">
+                        <i class="fa-solid fa-right-from-bracket"></i>
+                        <span>관리자 잠금</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Admin KPI Statistics -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+                    <div class="flex items-center justify-between text-slate-500 text-xs font-semibold mb-2">
+                        <span>총 제출 학생 수</span>
+                        <span class="w-8 h-8 rounded-lg bg-brand-50 text-brand-600 flex items-center justify-center"><i class="fa-solid fa-users"></i></span>
+                    </div>
+                    <p id="stat-total-count" class="text-2xl font-extrabold text-slate-900">0명</p>
+                    <p class="text-xs text-slate-500 mt-1">전체 제출 기록 기준</p>
+                </div>
+
+                <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+                    <div class="flex items-center justify-between text-slate-500 text-xs font-semibold mb-2">
+                        <span>커리어넷 분류 일치율</span>
+                        <span class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center"><i class="fa-solid fa-circle-check"></i></span>
+                    </div>
+                    <p id="stat-alignment-rate" class="text-2xl font-extrabold text-emerald-600">0%</p>
+                    <p id="stat-alignment-sub" class="text-xs text-slate-500 mt-1">직업군-희망직업 정확 매칭</p>
+                </div>
+
+                <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+                    <div class="flex items-center justify-between text-slate-500 text-xs font-semibold mb-2">
+                        <span>최다 희망 커리어넷 분야</span>
+                        <span class="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center"><i class="fa-solid fa-chart-pie"></i></span>
+                    </div>
+                    <p id="stat-top-field" class="text-base font-bold text-slate-900 truncate">-</p>
+                    <p id="stat-top-field-count" class="text-xs text-slate-500 mt-1">0명 선택</p>
+                </div>
+
+                <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+                    <div class="flex items-center justify-between text-slate-500 text-xs font-semibold mb-2">
+                        <span>교사 확인 메모 완료</span>
+                        <span class="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center"><i class="fa-solid fa-chalkboard-user"></i></span>
+                    </div>
+                    <p id="stat-teacher-reviewed" class="text-2xl font-extrabold text-slate-900">0건</p>
+                    <p class="text-xs text-slate-500 mt-1">상세보기에서 교사 피드백 입력 가능</p>
+                </div>
+            </div>
+
+            <!-- CareerNet Field Distribution Summary -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+                <h3 class="text-sm font-bold text-slate-800 mb-3 flex items-center gap-2">
+                    <i class="fa-solid fa-chart-bar text-brand-600"></i>
+                    <span>커리어넷 직업군별 희망 분포</span>
+                </h3>
+                <div id="admin-distribution-bars" class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-3"></div>
+            </div>
+
+            <!-- Filter & Search Controls + Student Submissions Table -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="p-4 sm:p-5 border-b border-slate-200 bg-slate-50/70 flex flex-col lg:flex-row gap-3 justify-between">
+                    <div class="flex flex-col sm:flex-row gap-2.5 flex-1">
+                        <!-- Search -->
+                        <div class="relative flex-1 max-w-md">
+                            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                                <i class="fa-solid fa-search text-xs"></i>
+                            </span>
+                            <input type="text" id="admin-search-input" placeholder="학번, 이름, 희망직업 검색..." oninput="renderAdminDashboard()"
+                                class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+                        </div>
+
+                        <!-- Grade Filter -->
+                        <select id="admin-grade-filter" onchange="renderAdminDashboard()"
+                            class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                            <option value="ALL">전체 학년</option>
+                            <option value="1">1학년</option>
+                            <option value="2">2학년</option>
+                            <option value="3">3학년</option>
+                        </select>
+
+                        <!-- Field Filter -->
+                        <select id="admin-field-filter" onchange="renderAdminDashboard()"
+                            class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm text-slate-700 max-w-xs focus:outline-none focus:ring-2 focus:ring-brand-500">
+                            <option value="ALL">전체 커리어넷 희망분야</option>
+                        </select>
+                    </div>
+
+                    <div class="flex items-center gap-2 self-end lg:self-auto">
+                        <button onclick="refreshAdminData()" class="px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition-colors">
+                            <i class="fa-solid fa-rotate mr-1 text-slate-400"></i>새로고침
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Responsive Table -->
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-600 uppercase tracking-wider">
+                                <th class="py-3.5 px-4">학번</th>
+                                <th class="py-3.5 px-4">이름</th>
+                                <th class="py-3.5 px-4">커리어넷 진로 희망분야</th>
+                                <th class="py-3.5 px-4">세부 희망직업</th>
+                                <th class="py-3.5 px-4">분류 진단</th>
+                                <th class="py-3.5 px-4">교사 메모</th>
+                                <th class="py-3.5 px-4">제출일시</th>
+                                <th class="py-3.5 px-4 text-right">관리</th>
+                            </tr>
+                        </thead>
+                        <tbody id="admin-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
+                    </table>
+                </div>
+
+                <!-- Empty Filter State -->
+                <div id="admin-empty-state" class="hidden py-12 text-center space-y-2">
+                    <p class="text-slate-500 font-medium text-sm">조건에 일치하는 학생 제출 내역이 없습니다.</p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 py-5 mt-10">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+            <p>본 시스템은 <strong>한국직업능력연구원 커리어넷(CareerNet)</strong> 직업정보 표준분류 체계를 기준으로 설계되었습니다.</p>
+            <p>학교 진로교육 및 학교생활기록부 진로활동 기초자료 작성 지원</p>
+        </div>
+    </footer>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 1: ADMIN PIN AUTHENTICATION MODAL -->
+    <!-- ===================================================================== -->
+    <div id="admin-auth-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+        <div id="admin-auth-card" class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 space-y-5 animate-fade-in">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-slate-900 text-white flex items-center justify-center">
+                        <i class="fa-solid fa-key text-sm"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-base font-bold text-slate-900">관리자 모드 인증</h3>
+                        <p class="text-xs text-slate-500">관리자 비밀번호 4자리를 입력하세요</p>
+                    </div>
+                </div>
+                <button onclick="closeAdminAuthModal()" class="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="space-y-3">
+                <input type="password" id="admin-pin-input" maxlength="8" inputmode="numeric" placeholder="비밀번호 입력"
+                    onkeydown="if(event.key === 'Enter') verifyAdminPin()"
+                    class="w-full text-center tracking-[0.4em] text-xl font-bold py-3 px-4 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                <p id="admin-pin-error" class="hidden text-xs text-rose-600 font-semibold text-center">
+                    <i class="fa-solid fa-circle-exclamation mr-1"></i>비밀번호가 올바르지 않습니다. 다시 확인해주세요.
+                </p>
+            </div>
+
+            <div class="flex gap-2.5">
+                <button onclick="closeAdminAuthModal()" class="flex-1 py-2.5 rounded-xl border border-slate-300 text-slate-700 font-semibold text-sm hover:bg-slate-50 transition-colors">
+                    취소
+                </button>
+                <button onclick="verifyAdminPin()" class="flex-1 py-2.5 rounded-xl bg-slate-900 text-white font-semibold text-sm hover:bg-slate-800 transition-colors">
+                    확인
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 2: STUDENT SUBMISSION RECEIPT MODAL -->
+    <!-- ===================================================================== -->
+    <div id="submission-success-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-5 animate-fade-in">
+            <div class="text-center space-y-2">
+                <div class="w-14 h-14 rounded-full bg-emerald-100 text-emerald-600 mx-auto flex items-center justify-center text-2xl">
+                    <i class="fa-solid fa-check"></i>
+                </div>
+                <h3 class="text-lg font-bold text-slate-900">진로 희망 사항 제출 완료!</h3>
+                <p class="text-xs text-slate-500">입력하신 진로 희망 사항과 커리어넷 피드백 내용이 안전하게 등록되었습니다.</p>
+            </div>
+
+            <div id="receipt-summary-box" class="bg-slate-50 rounded-xl p-4 border border-slate-200 space-y-2 text-xs sm:text-sm"></div>
+
+            <button onclick="closeSubmissionSuccessModal()" class="w-full py-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold text-sm transition-colors">
+                확인
+            </button>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 3: ADMIN STUDENT DETAIL & TEACHER FEEDBACK MODAL -->
+    <!-- ===================================================================== -->
+    <div id="admin-detail-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+        <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-slate-200 animate-fade-in overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+                <div>
+                    <span class="text-xs font-bold text-brand-600">학생 진로희망 상세 조회</span>
+                    <h3 id="detail-modal-title" class="text-lg font-bold text-slate-900"></h3>
+                </div>
+                <button onclick="closeAdminDetailModal()" class="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div id="detail-modal-body" class="p-6 overflow-y-auto space-y-5 text-sm"></div>
+
+            <div class="px-6 py-4 border-t border-slate-200 bg-slate-50 flex justify-end gap-2.5">
+                <button onclick="closeAdminDetailModal()" class="px-4 py-2 rounded-xl border border-slate-300 bg-white text-slate-700 font-semibold text-sm hover:bg-slate-50">
+                    닫기
+                </button>
+                <button onclick="saveTeacherNote()" class="px-5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold text-sm shadow-sm">
+                    <i class="fa-solid fa-floppy-disk mr-1.5"></i>교사 피드백 저장
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 4: CUSTOM CONFIRMATION MODAL (replaces confirm()) -->
+    <!-- ===================================================================== -->
+    <div id="custom-confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 space-y-4 animate-fade-in">
+            <div class="flex items-center gap-3 text-rose-600">
+                <div class="w-10 h-10 rounded-full bg-rose-100 flex items-center justify-center shrink-0">
+                    <i class="fa-solid fa-trash-can"></i>
+                </div>
+                <div>
+                    <h3 class="text-base font-bold text-slate-900">제출 기록 삭제 확인</h3>
+                    <p id="confirm-modal-message" class="text-xs text-slate-500 mt-0.5">정말로 이 학생의 기록을 삭제하시겠습니까?</p>
+                </div>
+            </div>
+            <div class="flex gap-2.5 pt-2">
+                <button onclick="closeConfirmModal()" class="flex-1 py-2.5 rounded-xl border border-slate-300 text-slate-700 font-semibold text-sm hover:bg-slate-50">
+                    취소
+                </button>
+                <button id="btn-confirm-proceed" class="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-semibold text-sm">
+                    삭제하기
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- APPLICATION LOGIC & CAREERNET TAXONOMY DATA -->
+    <!-- ===================================================================== -->
+    <script>
+        /**
+         * 1. 커리어넷(CareerNet) 표준 직업정보 직업분류 데이터
+         * 한국직업능력연구원 커리어넷 직업백과 및 학교생활기록부 기재요령 기준
+         */
+        const CAREERNET_FIELDS = [
+            {
+                id: "management",
+                group: "경영·금융·사무",
+                name: "관리직(임원·부서장)",
+                desc: "기업, 공공기관, 학교 및 각종 단체의 정책과 사업 계획을 수립하고 조직 운영을 총괄·지휘하는 직업군입니다.",
+                jobs: ["기업고위임원", "공공기관관리자", "학교장", "병원행정관리자", "창업가(CEO)"],
+                skills: "리더십, 의사결정력, 전략적 사고, 조직관리능력",
+                majors: "경영학과, 행정학과, 정책학과, 경제학과",
+                keywords: ["ceo", "임원", "관리자", "교장", "사장", "창업", "기관장"]
+            },
+            {
+                id: "business_admin",
+                group: "경영·금융·사무",
+                name: "경영·행정·사무직",
+                desc: "기업 경영 기획, 마케팅, 인사·노무, 회계 및 정부·공공기관의 일반 행정 업무를 기획·수행하는 직업군입니다.",
+                jobs: ["기획·마케팅전문가", "인사·노무사무원", "회계사·세무사", "일반행정공무원", "경영컨설턴트", "홍보전문가"],
+                skills: "분석력, 문서작성능력, 의사소통능력, 문제해결력",
+                majors: "경영학과, 행정학과, 회계학과, 광고홍보학과, 무역학과",
+                keywords: ["경영", "마케팅", "기획", "회계", "세무", "공무원", "행정", "인사", "노무", "컨설턴트", "홍보", "사무원"]
+            },
+            {
+                id: "finance",
+                group: "경영·금융·사무",
+                name: "금융·보험직",
+                desc: "자금 운용, 투자 분석, 자산 관리, 금융 상품 개발 및 보험 리스크를 평가·관리하는 전문 직업군입니다.",
+                jobs: ["펀드매니저", "증권애널리스트", "은행원", "보험계리사", "핀테크전문가", "자산관리사(PB)"],
+                skills: "수리·논리력, 경제동향 파악력, 윤리의식, 데이터분석력",
+                majors: "금융학과, 경제학과, 통계학과, 경영학과, 금융공학과",
+                keywords: ["금융", "은행", "펀드", "증권", "애널리스트", "보험", "계리사", "투자", "핀테크", "자산"]
+            },
+            {
+                id: "it_rnd",
+                group: "연구·공학·정보통신(IT)",
+                name: "정보통신 연구개발직 및 공학기술직",
+                desc: "소프트웨어, 인공지능(AI), 빅데이터, 정보보안, 네트워크 및 게임 시스템을 연구·설계·개발하는 직업군입니다.",
+                jobs: ["인공지능(AI)엔지니어", "소프트웨어개발자", "데이터사이언티스트", "정보보안전문가", "웹·앱개발자", "게임프로그래머"],
+                skills: "컴퓨팅사고력, 논리적 추론, 프로그래밍 능력, 창의적 문제해결",
+                majors: "컴퓨터공학과, 소프트웨어학과, 인공지능학과, 데이터사이언스학과, 정보보호학과",
+                keywords: ["ai", "인공지능", "소프트웨어", "개발자", "프로그래머", "코딩", "데이터", "보안", "해커", "게임", "웹", "앱", "it", "컴퓨터"]
+            },
+            {
+                id: "natural_science",
+                group: "연구·공학·정보통신(IT)",
+                name: "자연·생명과학 연구직",
+                desc: "수학, 물리, 화학, 지구과학, 생명과학 및 바이오 분야의 기초·응용 과학 원리를 탐구하고 신기술을 연구하는 직업군입니다.",
+                jobs: ["생명과학연구원", "신약개발연구원", "화학연구원", "물리학연구원", "천문·기상연구원", "수학·통계연구원"],
+                skills: "탐구심, 과학적 사고력, 실험·관찰력, 끈기",
+                majors: "생명과학과, 화학과, 물리학과, 수학과, 바이오공학과, 천문우주학과",
+                keywords: ["과학자", "연구원", "생명", "바이오", "신약", "화학", "물리", "천문", "기상", "수학", "실험"]
+            },
+            {
+                id: "humanities_social",
+                group: "연구·공학·정보통신(IT)",
+                name: "인문·사회과학 연구직",
+                desc: "인간의 심리, 언어, 역사, 철학 및 사회·경제·정치 현상을 심층적으로 연구하고 정책과 대안을 제시하는 직업군입니다.",
+                jobs: ["심리학연구원", "경제학연구원", "역사·고고학연구원", "사회학연구원", "언어학연구원", "국제관계연구원"],
+                skills: "비판적 사고력, 문해력, 자료해석능력, 인문학적 통찰",
+                majors: "심리학과, 경제학과, 사회학과, 사학과, 국어국문학과, 정치외교학과",
+                keywords: ["심리", "역사", "고고학", "사회학", "언어", "철학", "경제연구", "정치", "인문"]
+            },
+            {
+                id: "manufacturing_rnd",
+                group: "연구·공학·정보통신(IT)",
+                name: "제조 연구개발직 및 공학기술직",
+                desc: "반도체, 로봇, 자동차, 항공우주, 신소재 및 첨단 기계를 설계·개발하고 제조 공정을 혁신하는 공학 직업군입니다.",
+                jobs: ["반도체공학기술자", "로봇공학자", "자동차공학기술자", "항공우주공학자", "신소재연구원", "화학공학기술자"],
+                skills: "공학설계능력, 수리·공간지각력, 융합적 사고, 정밀성",
+                majors: "기계공학과, 전자공학과, 반도체공학과, 신소재공학과, 항공우주공학과, 화학공학과",
+                keywords: ["반도체", "로봇", "자동차", "항공", "우주", "신소재", "기계공학", "화학공학", "배터리", "이차전지", "엔지니어"]
+            },
+            {
+                id: "construction_rnd",
+                group: "연구·공학·정보통신(IT)",
+                name: "건설·채굴 연구개발직 및 공학기술직",
+                desc: "건축물, 도시 공간, 교량·도로 등 사회기반시설을 설계하고 친환경·스마트 건설 기술을 연구하는 직업군입니다.",
+                jobs: ["건축가", "토목공학기술자", "도시계획가", "실내건축디자이너", "스마트시티전문가", "조경설계가"],
+                skills: "공간지각력, 미적감각, 구조적 사고, 프로젝트 협업능력",
+                majors: "건축학과, 건축공학과, 토목공학과, 도시공학과, 실내건축학과",
+                keywords: ["건축", "토목", "도시", "인테리어", "실내건축", "건설", "설계"]
+            },
+            {
+                id: "tech_production",
+                group: "연구·공학·정보통신(IT)",
+                name: "전기·전자·기계·화학 기술 및 생산직",
+                desc: "전력 설비, 전자기기, 산업 기계, 화학·환경 플랜트 및 식품·섬유 제품을 제작·운용·정비하는 기술 직업군입니다.",
+                jobs: ["전기기술자", "전자기기개발원", "환경공학기술자", "신재생에너지기술자", "항공기정비사", "식품공학기술자"],
+                skills: "기술적 숙련도, 안전의식, 기계조작능력, 문제진단력",
+                majors: "전기공학과, 전자공학과, 환경공학과, 에너지공학과, 식품공학과",
+                keywords: ["전기", "전자", "정비", "환경", "에너지", "식품공학", "플랜트"]
+            },
+            {
+                id: "medical",
+                group: "교육·법률·공공·보건의료",
+                name: "보건·의료직",
+                desc: "질병의 예방, 진단, 치료, 간호, 재활 및 의약품 조제를 통해 국민의 생명과 건강을 지키는 전문 직업군입니다.",
+                jobs: ["의사", "간호사", "약사", "치과의사", "한의사", "물리치료사", "임상병리사", "응급구조사"],
+                skills: "생명존중의식, 의학지식, 침착성, 공감 및 의사소통능력",
+                majors: "의예과, 간호학과, 약학과, 치의예과, 한의예과, 물리치료학과, 임상병리학과",
+                keywords: ["의사", "간호", "약사", "치과", "한의사", "물리치료", "임상병리", "병원", "의료", "보건", "응급구조", "치위생"]
+            },
+            {
+                id: "education",
+                group: "교육·법률·공공·보건의료",
+                name: "교육직",
+                desc: "유치원, 초·중·고등학교, 대학 및 평생교육기관에서 학생을 가르치고 전인적 성장을 지도하는 직업군입니다.",
+                jobs: ["중등학교교사", "초등학교교사", "유치원교사", "특수학교교사", "대학교수", "진로진학상담교사"],
+                skills: "교수설계능력, 학생이해 및 공감력, 소통능력, 사명감",
+                majors: "교육학과, 초등교육과, 국어·영어·수학교육과, 특수교육과, 유아교육과",
+                keywords: ["교사", "선생님", "교수", "유치원", "특수교육", "교육", "강사"]
+            },
+            {
+                id: "legal",
+                group: "교육·법률·공공·보건의료",
+                name: "법률직",
+                desc: "법률을 해석하고 적용하여 분쟁을 해결하며, 재판·수사 및 권리 보호 업무를 수행하는 전문 직업군입니다.",
+                jobs: ["변호사", "판사", "검사", "변리사", "법무사", "공인노무사"],
+                skills: "논리적 사고력, 법적 추론력, 공정성, 설득 및 변론능력",
+                majors: "법학과, 자유전공학부, 정치외교학과, 행정학과",
+                keywords: ["변호사", "판사", "검사", "법률", "법무사", "변리사", "법조인", "법학"]
+            },
+            {
+                id: "welfare_religion",
+                group: "교육·법률·공공·보건의료",
+                name: "사회복지·종교직",
+                desc: "사회적 약자 지원, 심리·청소년 상담, 지역사회 복지 증진 및 종교 활동을 수행하는 직업군입니다.",
+                jobs: ["사회복지사", "청소년상담사", "임상심리사", "직업상담사", "성직자"],
+                skills: "경청과 공감능력, 이타심, 갈등조정력, 윤리의식",
+                majors: "사회복지학과, 상담심리학과, 청소년학과, 아동복지학과",
+                keywords: ["사회복지", "상담", "청소년", "복지", "성직자", "목사", "신부", "스님"]
+            },
+            {
+                id: "public_safety",
+                group: "교육·법률·공공·보건의료",
+                name: "경찰·소방·교도직 및 군인",
+                desc: "치안 유지, 범죄 수사, 화재 진압, 재난 구조 및 국가 안보 수호를 담당하는 공공 안전 직업군입니다.",
+                jobs: ["경찰관", "소방관", "프로파일러", "직업군인(장교·부사관)", "교도관", "해양경찰관"],
+                skills: "사명감, 강인한 체력, 위기대처능력, 준법정신",
+                majors: "경찰행정학과, 소방방재학과, 군사학과, 범죄심리학과",
+                keywords: ["경찰", "소방", "군인", "장교", "부사관", "프로파일러", "교도관", "해경", "안보"]
+            },
+            {
+                id: "arts_design_media",
+                group: "예술·디자인·방송·스포츠",
+                name: "예술·디자인·방송직",
+                desc: "시각·공간·제품 디자인, 영상·방송 제작, 문학, 음악, 미술 및 공연 콘텐츠를 창작하는 직업군입니다.",
+                jobs: ["시각·UX디자이너", "방송PD", "영상크리에이터", "작가·웹툰작가", "음악가·작곡가", "배우·성우", "큐레이터"],
+                skills: "창의력, 심미안, 표현력, 트렌드 감각, 스토리텔링",
+                majors: "시각디자인학과, 산업디자인학과, 미디어커뮤니케이션학과, 문예창작과, 실용음악과, 연극영화과",
+                keywords: ["디자인", "디자이너", "pd", "방송", "유튜버", "크리에이터", "영상", "작가", "웹툰", "그림", "미술", "음악", "작곡", "배우", "연기", "가수", "아이돌", "큐레이터"]
+            },
+            {
+                id: "sports",
+                group: "예술·디자인·방송·스포츠",
+                name: "스포츠·레크리에이션직",
+                desc: "전문 체육 경기 활동, 스포츠 지도, 운동 처방, 스포츠 마케팅 및 e스포츠 분야에 종사하는 직업군입니다.",
+                jobs: ["프로운동선수", "스포츠트레이너", "스포츠마케터", "생활스포츠지도사", "e스포츠선수", "스포츠에이전트"],
+                skills: "운동신경, 자기관리능력, 팀워크, 승부근성",
+                majors: "체육학과, 스포츠과학과, 스포츠산업학과, 태권도학과",
+                keywords: ["운동", "스포츠", "축구", "야구", "농구", "트레이너", "체육", "선수", "e스포츠", "프로게이머"]
+            },
+            {
+                id: "travel_hospitality",
+                group: "서비스·영업·운송·농림어업",
+                name: "여행·숙박·오락 서비스직",
+                desc: "항공 객실 서비스, 호텔 운영, 국내외 여행 기획 및 관광·레저 서비스를 제공하는 직업군입니다.",
+                jobs: ["항공기객실승무원", "호텔리어", "여행상품개발자", "국제회의기획자(PCO)", "관광통역안내사"],
+                skills: "서비스마인드, 외국어능력, 대인관계능력, 상황대처력",
+                majors: "항공서비스학과, 호텔경영학과, 관광경영학과, 국제관광학과",
+                keywords: ["승무원", "스튜어디스", "호텔", "호텔리어", "여행", "관광", "투어"]
+            },
+            {
+                id: "food_service",
+                group: "서비스·영업·운송·농림어업",
+                name: "음식·식품 가공 서비스직",
+                desc: "각종 요리와 제과·제빵, 음료 조리 및 단체 급식·영양 관리를 전문적으로 수행하는 직업군입니다.",
+                jobs: ["셰프(조리사)", "파티시에(제과제빵사)", "바리스타", "영양사", "푸드스타일리스트"],
+                skills: "미각과 창의성, 위생관념, 손재주, 체력",
+                majors: "호텔조리학과, 제과제빵과, 식품영양학과, 외식경영학과",
+                keywords: ["요리", "셰프", "조리사", "제과", "제빵", "파티시에", "바리스타", "영양사", "음식"]
+            },
+            {
+                id: "beauty_care",
+                group: "서비스·영업·운송·농림어업",
+                name: "미용·예식·돌봄 서비스직",
+                desc: "헤어·메이크업·피부 미용 스타일링 및 영유아·반려동물 돌봄 서비스를 제공하는 직업군입니다.",
+                jobs: ["메이크업아티스트", "헤어디자이너", "피부관리사", "보육교사", "반려동물관리사(훈련사)"],
+                skills: "미적감각, 세심함, 배려심, 대인친화력",
+                majors: "뷰티예술학과, 미용예술학과, 아동보육학과, 반려동물학과",
+                keywords: ["미용", "메이크업", "헤어", "뷰티", "네일", "보육", "돌봄", "반려동물", "애견"]
+            },
+            {
+                id: "sales_transport",
+                group: "서비스·영업·운송·농림어업",
+                name: "영업·판매·운전·운송직",
+                desc: "상품 기획(MD), 무역·물류 유통, 영업 관리 및 항공기·선박·철도 운항을 담당하는 직업군입니다.",
+                jobs: ["항공기조종사", "항해사·기관사", "상품기획자(MD)", "국제무역사무원", "물류관리전문가"],
+                skills: "협상력, 공간판단력, 책임감, 글로벌 감각",
+                majors: "항공운항학과, 항해학과, 물류학과, 국제통상학과, 유통경영학과",
+                keywords: ["조종사", "파일럿", "항해사", "기관사", "md", "무역", "물류", "영업", "판매", "유통", "철도"]
+            },
+            {
+                id: "agriculture_vet",
+                group: "서비스·영업·운송·농림어업",
+                name: "농림어업직",
+                desc: "동물 진료(수의학), 스마트팜 작물 재배, 산림 보호, 조경 및 해양수산 자원을 연구·관리하는 직업군입니다.",
+                jobs: ["수의사", "스마트팜전문가", "산림치유지도사", "해양수산연구원", "동물원사육사"],
+                skills: "생명애호정신, 자연친화력, 관찰력, 생태적 감수성",
+                majors: "수의예과, 스마트팜학과, 산림자원학과, 동물자원학과, 해양생명과학과",
+                keywords: ["수의사", "동물", "사육사", "스마트팜", "농업", "산림", "해양", "어업", "식물"]
+            },
+            {
+                id: "undecided",
+                group: "진로탐색 단계",
+                name: "진로탐색 중 (미정)",
+                desc: "아직 특정 직업이나 분야를 결정하지 않고, 다양한 교과 활동과 진로검사를 통해 적성과 흥미를 탐색하는 단계입니다.",
+                jobs: ["진로탐색 중", "적성·흥미 탐색 단계"],
+                skills: "자기이해, 호기심, 개방적 태도, 다양한 체험 참여",
+                majors: "자유전공학부, 기초학문 및 융합전공 탐색",
+                keywords: ["미정", "없음", "탐색", "모르겠", "고민"]
+            }
+        ];
+
+        /**
+         * 2. 서버 설정 & 앱 상태
+         * - 제출 기록은 Supabase DB에 저장 (테이블 직접 접근은 막혀 있고, 아래 함수(RPC)로만 접근)
+         * - 관리자 비밀번호는 서버(DB)에서만 확인 — 이 파일에는 들어 있지 않음
+         * - AI 피드백은 Vercel 서버 함수(/api/feedback)가 Gemini API 키를 숨긴 채 호출
+         */
+        const SUPABASE_URL = "https://iajeejdkocoiegztatex.supabase.co";
+        const SUPABASE_KEY = "sb_publishable_6EQMxkN8uYCgxcUWGTuUhg_41Ygnl5u";
+
+        async function callRpc(fn, args) {
+            const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, {
+                method: "POST",
+                headers: { "apikey": SUPABASE_KEY, "Content-Type": "application/json" },
+                body: JSON.stringify(args || {})
+            });
+            if (!res.ok) throw new Error(`DB 오류 (${res.status})`);
+            return res.json();
+        }
+
+        function rowToSubmission(r) {
+            return {
+                id: r.id,
+                studentId: r.student_id,
+                studentName: r.student_name,
+                fieldId: r.field_id,
+                fieldName: r.field_name,
+                specificJob: r.specific_job,
+                reason: r.reason,
+                alignmentStatus: r.alignment_status,
+                feedbackSummary: r.feedback_summary || "",
+                recommendedActivities: Array.isArray(r.recommended_activities) ? r.recommended_activities : [],
+                teacherNote: r.teacher_note || "",
+                submittedAt: formatTimestamp(r.submitted_at)
+            };
+        }
+
+        let appState = {
+            isAdminAuthenticated: false,
+            adminPin: null,
+            activeEditingId: null,
+            lastGeneratedFeedback: null,
+            lastFeedbackInputKey: null,
+            submissions: []
+        };
+
+        /**
+         * 3. Initialization on Window Load
+         */
+        window.onload = function () {
+            populateCareerNetDropdowns();
+            updateSubmissionCountBadge();
+        };
+
+        /**
+         * Populate CareerNet dropdowns (Student Form & Admin Filter) grouped by super-category
+         */
+        function populateCareerNetDropdowns() {
+            const studentSelect = document.getElementById('careernet-field');
+            const adminFilter = document.getElementById('admin-field-filter');
+
+            // Group fields by group name
+            const groups = {};
+            CAREERNET_FIELDS.forEach(field => {
+                if (!groups[field.group]) groups[field.group] = [];
+                groups[field.group].push(field);
+            });
+
+            Object.keys(groups).forEach(groupName => {
+                const optgroupStudent = document.createElement('optgroup');
+                optgroupStudent.label = `■ ${groupName}`;
+
+                const optgroupAdmin = document.createElement('optgroup');
+                optgroupAdmin.label = `■ ${groupName}`;
+
+                groups[groupName].forEach(field => {
+                    const opt1 = document.createElement('option');
+                    opt1.value = field.id;
+                    opt1.textContent = `${field.name}`;
+                    optgroupStudent.appendChild(opt1);
+
+                    const opt2 = document.createElement('option');
+                    opt2.value = field.id;
+                    opt2.textContent = `${field.name}`;
+                    optgroupAdmin.appendChild(opt2);
+                });
+
+                studentSelect.appendChild(optgroupStudent);
+                adminFilter.appendChild(optgroupAdmin);
+            });
+        }
+
+        /**
+         * 4. Student Form Helper Functions
+         */
+        function updateStudentIdBadge() {
+            const val = document.getElementById('student-id').value.trim();
+            const hint = document.getElementById('student-id-hint');
+            if (/^\d{4,5}$/.test(val)) {
+                const grade = val[0];
+                const cls = val.length === 5 ? parseInt(val.slice(1, 3), 10) : parseInt(val.slice(1, 2), 10);
+                const num = val.length === 5 ? parseInt(val.slice(3, 5), 10) : parseInt(val.slice(2, 4), 10);
+                if (['1', '2', '3'].includes(grade) && cls > 0 && num > 0) {
+                    hint.innerHTML = `<span class="text-brand-600 font-semibold"><i class="fa-solid fa-check-circle mr-1"></i>${grade}학년 ${cls}반 ${num}번으로 인식되었습니다.</span>`;
+                    return;
+                }
+            }
+            hint.innerHTML = `<span>숫자 4~5자리 학번을 입력하세요. (예: 10315)</span>`;
+        }
+
+        function handleKeywordSearch(query) {
+            const resultsBox = document.getElementById('keyword-search-results');
+            const trimmed = query.trim().toLowerCase();
+            if (!trimmed) {
+                resultsBox.classList.add('hidden');
+                resultsBox.innerHTML = '';
+                return;
+            }
+
+            const matched = CAREERNET_FIELDS.filter(field => {
+                return field.name.toLowerCase().includes(trimmed) ||
+                    field.jobs.some(j => j.toLowerCase().includes(trimmed)) ||
+                    field.keywords.some(k => trimmed.includes(k) || k.includes(trimmed));
+            });
+
+            resultsBox.classList.remove('hidden');
+            resultsBox.classList.add('flex');
+
+            if (matched.length === 0) {
+                resultsBox.innerHTML = `<span class="text-xs text-slate-500 py-1">일치하는 키워드가 없습니다. 아래 목록에서 가장 가까운 직업군을 선택해보세요.</span>`;
+                return;
+            }
+
+            resultsBox.innerHTML = matched.map(f => `
+                <button type="button" data-field="${f.id}" data-query="${escapeHtml(query.trim())}" onclick="selectCareerNetField(this.dataset.field, this.dataset.query)"
+                    class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-brand-600 text-white text-xs font-semibold hover:bg-brand-700 transition-colors shadow-sm">
+                    <i class="fa-solid fa-arrow-pointer text-[10px]"></i>
+                    <span>${f.name}</span>
+                </button>
+            `).join('');
+        }
+
+        function selectCareerNetField(fieldId, searchedJobText = "") {
+            const selectEl = document.getElementById('careernet-field');
+            selectEl.value = fieldId;
+            handleFieldChange(fieldId);
+
+            const specificJobInput = document.getElementById('specific-job');
+            if (searchedJobText && !specificJobInput.value.trim() && fieldId !== 'undecided') {
+                specificJobInput.value = searchedJobText;
+            }
+            checkInstantAlignment();
+            showToast(`'${getFieldById(fieldId).name}' 분야가 선택되었습니다.`, "info");
+        }
+
+        function handleFieldChange(fieldId) {
+            const guideCard = document.getElementById('careernet-guide-card');
+            const specificJobInput = document.getElementById('specific-job');
+            const reqMark = document.getElementById('specific-job-required');
+
+            if (!fieldId) {
+                guideCard.classList.add('hidden');
+                return;
+            }
+
+            const field = getFieldById(fieldId);
+            if (!field) return;
+
+            document.getElementById('guide-title').textContent = field.name;
+            document.getElementById('guide-group-badge').textContent = field.group;
+            document.getElementById('guide-desc').textContent = field.desc;
+            document.getElementById('guide-skills').textContent = field.skills;
+            document.getElementById('guide-majors').textContent = field.majors;
+
+            const jobsContainer = document.getElementById('guide-jobs');
+            jobsContainer.innerHTML = field.jobs.map(job => `
+                <button type="button" onclick="fillSpecificJob('${job}')"
+                    class="px-2.5 py-1 rounded-lg bg-white hover:bg-brand-600 text-slate-700 hover:text-white border border-brand-200 text-xs font-medium transition-colors">
+                    + ${job}
+                </button>
+            `).join('');
+
+            if (fieldId === 'undecided') {
+                reqMark.classList.add('hidden');
+                if (!specificJobInput.value.trim()) {
+                    specificJobInput.value = "진로탐색 중";
+                }
+            } else {
+                reqMark.classList.remove('hidden');
+                if (specificJobInput.value === "진로탐색 중") {
+                    specificJobInput.value = "";
+                }
+            }
+
+            guideCard.classList.remove('hidden');
+            checkInstantAlignment();
+        }
+
+        function fillSpecificJob(jobTitle) {
+            const input = document.getElementById('specific-job');
+            input.value = jobTitle;
+            checkInstantAlignment();
+        }
+
+        function updateCharCount() {
+            const textarea = document.getElementById('career-reason');
+            const counter = document.getElementById('reason-char-count');
+            const len = textarea.value.length;
+            counter.textContent = `${len} / 500자`;
+            counter.className = len >= 20 ? "text-xs text-emerald-600 font-semibold" : "text-xs text-slate-400 font-medium";
+        }
+
+        /**
+         * Detect if the typed specific job actually belongs to a different CareerNet category
+         */
+        function detectBestMatchingField(specificJobText, selectedFieldId) {
+            const jobLower = specificJobText.trim().toLowerCase();
+            if (!jobLower || selectedFieldId === 'undecided') return null;
+
+            const selectedField = getFieldById(selectedFieldId);
+            if (!selectedField) return null;
+
+            // Check if current field already matches well
+            const matchesCurrent = selectedField.jobs.some(j => j.toLowerCase().includes(jobLower) || jobLower.includes(j.toLowerCase())) ||
+                selectedField.keywords.some(k => jobLower.includes(k));
+
+            if (matchesCurrent) return null;
+
+            // Search across other fields for strong keyword match
+            for (const field of CAREERNET_FIELDS) {
+                if (field.id === selectedFieldId || field.id === 'undecided') continue;
+                const strongHit = field.jobs.some(j => j.toLowerCase().includes(jobLower) || jobLower.includes(j.toLowerCase())) ||
+                    field.keywords.some(k => k.length >= 2 && jobLower.includes(k));
+                if (strongHit) {
+                    return field;
+                }
+            }
+            return null;
+        }
+
+        function checkInstantAlignment() {
+            const selectedFieldId = document.getElementById('careernet-field').value;
+            const specificJob = document.getElementById('specific-job').value.trim();
+            const mismatchBox = document.getElementById('realtime-mismatch-box');
+
+            if (!selectedFieldId || !specificJob) {
+                mismatchBox.classList.add('hidden');
+                return;
+            }
+
+            const betterField = detectBestMatchingField(specificJob, selectedFieldId);
+            if (betterField) {
+                const currentField = getFieldById(selectedFieldId);
+                document.getElementById('realtime-mismatch-text').innerHTML =
+                    `입력하신 <strong>'${escapeHtml(specificJob)}'</strong> 직업은 커리어넷 표준분류상 <strong>[${currentField.name}]</strong>보다 <strong>[${betterField.name}]</strong>에 더 가깝습니다.`;
+                const applyBtn = document.getElementById('btn-apply-suggested-field');
+                applyBtn.onclick = function () {
+                    selectCareerNetField(betterField.id);
+                    mismatchBox.classList.add('hidden');
+                };
+                mismatchBox.classList.remove('hidden');
+            } else {
+                mismatchBox.classList.add('hidden');
+            }
+        }
+
+        function resetStudentForm() {
+            document.getElementById('career-form').reset();
+            document.getElementById('careernet-guide-card').classList.add('hidden');
+            document.getElementById('keyword-search-results').classList.add('hidden');
+            document.getElementById('realtime-mismatch-box').classList.add('hidden');
+            document.getElementById('student-id-hint').innerHTML = `<span>숫자 4~5자리 학번을 입력하세요. (예: 10315)</span>`;
+            updateCharCount();
+            appState.lastGeneratedFeedback = null;
+            document.getElementById('feedback-result-container').classList.add('hidden');
+            document.getElementById('btn-copy-feedback').classList.add('hidden');
+            document.getElementById('feedback-empty-state').classList.remove('hidden');
+            showToast("입력 양식이 초기화되었습니다.", "info");
+        }
+
+        /**
+         * 5. AI & Rule-Based CareerNet Feedback Engine (Gemini API + Intelligent Fallback)
+         */
+        async function generateCareerFeedback() {
+            const studentId = document.getElementById('student-id').value.trim();
+            const studentName = document.getElementById('student-name').value.trim();
+            const fieldId = document.getElementById('careernet-field').value;
+            const specificJob = document.getElementById('specific-job').value.trim();
+            const reason = document.getElementById('career-reason').value.trim();
+
+            if (!fieldId) {
+                showToast("먼저 커리어넷 진로 희망분야를 선택해주세요.", "warning");
+                document.getElementById('careernet-field').focus();
+                return null;
+            }
+            if (!specificJob && fieldId !== 'undecided') {
+                showToast("세부 희망 직업을 입력해주세요.", "warning");
+                document.getElementById('specific-job').focus();
+                return null;
+            }
+            if (reason.length < 10) {
+                showToast("진로 희망 사유를 최소 10자 이상 구체적으로 작성해주세요.", "warning");
+                document.getElementById('career-reason').focus();
+                return null;
+            }
+
+            const field = getFieldById(fieldId);
+            const betterField = detectBestMatchingField(specificJob, fieldId);
+
+            // Switch UI to loading state
+            document.getElementById('feedback-empty-state').classList.add('hidden');
+            document.getElementById('feedback-result-container').classList.add('hidden');
+            document.getElementById('feedback-loading-state').classList.remove('hidden');
+
+            const btnFeedback = document.getElementById('btn-get-feedback');
+            btnFeedback.disabled = true;
+            btnFeedback.classList.add('opacity-60', 'cursor-not-allowed');
+
+            let feedbackData = null;
+
+            try {
+                feedbackData = await fetchGeminiCareerFeedback({
+                    studentId: studentId || "미입력",
+                    studentName: studentName || "학생",
+                    field,
+                    specificJob: specificJob || "진로탐색 중",
+                    reason,
+                    betterField
+                });
+            } catch (err) {
+                // Graceful fallback if API call is throttled or unavailable
+                feedbackData = buildLocalFallbackFeedback({
+                    studentId,
+                    studentName,
+                    field,
+                    specificJob: specificJob || "진로탐색 중",
+                    reason,
+                    betterField
+                });
+            } finally {
+                btnFeedback.disabled = false;
+                btnFeedback.classList.remove('opacity-60', 'cursor-not-allowed');
+                document.getElementById('feedback-loading-state').classList.add('hidden');
+            }
+
+            appState.lastGeneratedFeedback = feedbackData;
+            appState.lastFeedbackInputKey = currentFeedbackInputKey();
+            renderFeedbackReport(feedbackData);
+            return feedbackData;
+        }
+
+        function currentFeedbackInputKey() {
+            return ['careernet-field', 'specific-job', 'career-reason']
+                .map(id => document.getElementById(id).value.trim()).join('|');
+        }
+
+        // Gemini API 키는 서버(Vercel 환경변수)에만 있음. 키가 없거나 실패하면 규칙 기반 피드백으로 대체
+        async function fetchGeminiCareerFeedback({ studentName, field, specificJob, reason, betterField }) {
+            const res = await fetch('/api/feedback', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    studentName,
+                    fieldName: field.name,
+                    fieldGroup: field.group,
+                    betterFieldName: betterField ? betterField.name : '',
+                    specificJob,
+                    reason
+                })
+            });
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const data = await res.json();
+            if (!data || !data.alignmentStatus || !data.alignmentFeedback) throw new Error('Invalid feedback');
+            return data;
+        }
+
+        function buildLocalFallbackFeedback({ studentName, field, specificJob, reason, betterField }) {
+            let alignmentStatus = "일치";
+            let alignmentFeedback = `선택하신 커리어넷 표준 직업군 [${field.name}]과(와) 희망 직업 '${specificJob}'이(가) 적절하게 연결되어 있습니다.`;
+
+            if (field.id === 'undecided') {
+                alignmentStatus = "탐색단계";
+                alignmentFeedback = "현재 진로탐색 중 단계를 선택하셨습니다. 학교생활기록부 기재요령에 따라 진로를 탐색 중인 과정과 관심 분야를 기록하는 것은 매우 자연스럽고 의미 있습니다.";
+            } else if (betterField) {
+                alignmentStatus = "보완권장";
+                alignmentFeedback = `입력하신 '${specificJob}' 직업은 커리어넷 표준 직업분류상 [${betterField.name}]에 더 직접적으로 포함됩니다. 융합 진로가 아니라면 [${betterField.name}]으로 변경하여 제출하는 것을 권장합니다.`;
+            }
+
+            const hasPlan = /계획|탐구|독서|동아리|공부|노력|활동|프로젝트/.test(reason);
+            const reasonFeedback = reason.length >= 60 && hasPlan
+                ? `${studentName || '학생'}의 진로 동기와 앞으로의 탐색 계획이 구체적으로 잘 드러나 있습니다. 희망 직업에 필요한 핵심 역량(${field.skills})과 본인의 강점을 연결한 점이 훌륭합니다.`
+                : `진로에 대한 관심은 잘 나타나 있으나, '${specificJob}' 직업을 위해 학교생활에서 실천할 구체적인 교과 탐구, 독서 또는 동아리 활동 계획을 한두 문장 추가하면 더욱 완성도 높은 진로희망 사유가 됩니다.`;
+
+            return {
+                alignmentStatus,
+                alignmentFeedback,
+                reasonFeedback,
+                recommendedActivities: [
+                    `관련 대학 학과(${field.majors.split(',')[0].trim()} 등) 진학을 위한 고교 선택과목 이수`,
+                    `'${specificJob}' 분야의 최신 동향 및 직업 윤리 관련 심화 독서 탐구`,
+                    `커리어넷 직업백과에서 요구 역량(${field.skills.split(',')[0].trim()}) 확인 및 교내 활동 연계`
+                ],
+                relatedCareerNetJobs: field.jobs.slice(0, 3)
+            };
+        }
+
+        function renderFeedbackReport(fb) {
+            const container = document.getElementById('feedback-result-container');
+            const copyBtn = document.getElementById('btn-copy-feedback');
+            const alignCard = document.getElementById('fb-alignment-card');
+            const alignBadge = document.getElementById('fb-alignment-badge');
+
+            if (fb.alignmentStatus === '일치') {
+                alignCard.className = "p-4 rounded-xl border bg-emerald-50/80 border-emerald-200 text-emerald-950";
+                alignBadge.className = "px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-600 text-white";
+                alignBadge.textContent = "커리어넷 분류 일치";
+            } else if (fb.alignmentStatus === '탐색단계') {
+                alignCard.className = "p-4 rounded-xl border bg-blue-50/80 border-blue-200 text-blue-950";
+                alignBadge.className = "px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-600 text-white";
+                alignBadge.textContent = "진로 탐색 단계";
+            } else {
+                alignCard.className = "p-4 rounded-xl border bg-amber-50/80 border-amber-200 text-amber-950";
+                alignBadge.className = "px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-600 text-white";
+                alignBadge.textContent = "분류 확인 권장";
+            }
+
+            document.getElementById('fb-alignment-text').textContent = fb.alignmentFeedback;
+            document.getElementById('fb-reason-text').textContent = fb.reasonFeedback;
+
+            const actList = document.getElementById('fb-activities-list');
+            actList.innerHTML = (fb.recommendedActivities || []).map(act => `
+                <li class="flex items-start gap-2">
+                    <i class="fa-solid fa-check text-blue-600 mt-1 text-xs"></i>
+                    <span>${escapeHtml(act)}</span>
+                </li>
+            `).join('');
+
+            const relatedBox = document.getElementById('fb-related-jobs');
+            relatedBox.innerHTML = (fb.relatedCareerNetJobs || []).map(job => `
+                <span class="px-2.5 py-1 rounded-lg bg-white border border-emerald-200 text-emerald-800 text-xs font-semibold">
+                    #${escapeHtml(job)}
+                </span>
+            `).join('');
+
+            container.classList.remove('hidden');
+            copyBtn.classList.remove('hidden');
+        }
+
+        function copyFeedbackToClipboard() {
+            if (!appState.lastGeneratedFeedback) return;
+            const fb = appState.lastGeneratedFeedback;
+            const fieldId = document.getElementById('careernet-field').value;
+            const field = getFieldById(fieldId);
+            const specificJob = document.getElementById('specific-job').value.trim();
+
+            const textToCopy = `[커리어넷 기준 진로희망 피드백]
+- 희망분야: ${field ? field.name : ''}
+- 세부직업: ${specificJob}
+- 분류진단(${fb.alignmentStatus}): ${fb.alignmentFeedback}
+- 사유첨삭: ${fb.reasonFeedback}
+- 추천활동: ${(fb.recommendedActivities || []).join(' / ')}`;
+
+            const tempTextarea = document.createElement('textarea');
+            tempTextarea.value = textToCopy;
+            document.body.appendChild(tempTextarea);
+            tempTextarea.select();
+            try {
+                document.execCommand('copy');
+                showToast("피드백 내용이 클립보드에 복사되었습니다.", "success");
+            } catch (e) {
+                showToast("복사에 실패했습니다.", "error");
+            }
+            document.body.removeChild(tempTextarea);
+        }
+
+        /**
+         * 6. Form Submission Handler
+         */
+        async function handleFormSubmit(event) {
+            event.preventDefault();
+
+            const studentId = document.getElementById('student-id').value.trim();
+            const studentName = document.getElementById('student-name').value.trim();
+            const fieldId = document.getElementById('careernet-field').value;
+            const specificJob = document.getElementById('specific-job').value.trim();
+            const reason = document.getElementById('career-reason').value.trim();
+
+            if (!studentId) {
+                showToast("학번을 입력해주세요.", "warning");
+                document.getElementById('student-id').focus();
+                return;
+            }
+            if (!studentName) {
+                showToast("이름을 입력해주세요.", "warning");
+                document.getElementById('student-name').focus();
+                return;
+            }
+            if (!fieldId) {
+                showToast("커리어넷 진로 희망분야를 선택해주세요.", "warning");
+                document.getElementById('careernet-field').focus();
+                return;
+            }
+            if (!specificJob && fieldId !== 'undecided') {
+                showToast("세부 희망 직업을 입력해주세요.", "warning");
+                document.getElementById('specific-job').focus();
+                return;
+            }
+            if (reason.length < 10) {
+                showToast("진로 희망 사유를 최소 10자 이상 작성해주세요.", "warning");
+                document.getElementById('career-reason').focus();
+                return;
+            }
+
+            // 피드백이 없거나, 피드백 받은 뒤 내용을 고쳤다면 새로 생성
+            let fb = appState.lastGeneratedFeedback;
+            if (!fb || appState.lastFeedbackInputKey !== currentFeedbackInputKey()) {
+                fb = await generateCareerFeedback();
+            }
+
+            const field = getFieldById(fieldId);
+            const submitBtn = document.getElementById('btn-submit-career');
+            submitBtn.disabled = true;
+            submitBtn.classList.add('opacity-60', 'cursor-not-allowed');
+
+            try {
+                const saved = await callRpc('career_submit', {
+                    p: {
+                        studentId,
+                        studentName,
+                        fieldId,
+                        fieldName: field.name,
+                        specificJob: specificJob || "진로탐색 중",
+                        reason,
+                        alignmentStatus: fb ? fb.alignmentStatus : "일치",
+                        feedbackSummary: fb ? `${fb.alignmentFeedback} ${fb.reasonFeedback}` : "",
+                        recommendedActivities: fb ? (fb.recommendedActivities || []) : []
+                    }
+                });
+                openSubmissionSuccessModal({
+                    studentId: saved.studentId,
+                    studentName: saved.studentName,
+                    fieldName: saved.fieldName,
+                    specificJob: saved.specificJob,
+                    submittedAt: formatTimestamp(saved.submittedAt)
+                });
+            } catch (e) {
+                showToast("제출에 실패했습니다. 인터넷 연결을 확인하고 다시 시도해주세요.", "error");
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.classList.remove('opacity-60', 'cursor-not-allowed');
+            }
+        }
+
+        function openSubmissionSuccessModal(record) {
+            const box = document.getElementById('receipt-summary-box');
+            box.innerHTML = `
+                <div class="flex justify-between"><span class="text-slate-500">학번 / 이름</span><span class="font-bold text-slate-900">${escapeHtml(record.studentId)} ${escapeHtml(record.studentName)}</span></div>
+                <div class="flex justify-between gap-2"><span class="text-slate-500 shrink-0">커리어넷 분야</span><span class="font-bold text-brand-700 text-right">${escapeHtml(record.fieldName)}</span></div>
+                <div class="flex justify-between"><span class="text-slate-500">세부 희망직업</span><span class="font-semibold text-slate-800">${escapeHtml(record.specificJob)}</span></div>
+                <div class="flex justify-between"><span class="text-slate-500">제출 일시</span><span class="text-slate-600">${record.submittedAt}</span></div>
+            `;
+            const modal = document.getElementById('submission-success-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeSubmissionSuccessModal() {
+            const modal = document.getElementById('submission-success-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        /**
+         * 7. Admin Mode Authentication (서버 확인) & Navigation
+         */
+        function openAdminAuthModal() {
+            if (appState.isAdminAuthenticated) {
+                switchToAdminView();
+                return;
+            }
+            const modal = document.getElementById('admin-auth-modal');
+            const input = document.getElementById('admin-pin-input');
+            const err = document.getElementById('admin-pin-error');
+            input.value = '';
+            err.classList.add('hidden');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            setTimeout(() => input.focus(), 50);
+        }
+
+        function closeAdminAuthModal() {
+            const modal = document.getElementById('admin-auth-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        async function verifyAdminPin() {
+            const input = document.getElementById('admin-pin-input');
+            const err = document.getElementById('admin-pin-error');
+            const card = document.getElementById('admin-auth-card');
+            const pin = input.value.trim();
+            if (!pin) return;
+
+            let ok = false;
+            try {
+                ok = await callRpc('career_admin_login', { p_pin: pin });
+            } catch (e) {
+                showToast("서버에 연결할 수 없습니다. 잠시 후 다시 시도해주세요.", "error");
+                return;
+            }
+
+            if (ok === true) {
+                appState.isAdminAuthenticated = true;
+                appState.adminPin = pin;
+                closeAdminAuthModal();
+                switchToAdminView();
+                showToast("관리자 모드로 전환되었습니다.", "success");
+            } else {
+                err.classList.remove('hidden');
+                card.classList.remove('animate-shake');
+                void card.offsetWidth; // trigger reflow
+                card.classList.add('animate-shake');
+                input.value = '';
+                input.focus();
+            }
+        }
+
+        async function refreshAdminData(silent = false) {
+            if (!appState.isAdminAuthenticated) return;
+            try {
+                const rows = await callRpc('career_admin_list', { p_pin: appState.adminPin });
+                appState.submissions = (rows || []).map(rowToSubmission);
+                renderAdminDashboard();
+                if (!silent) showToast("최신 제출 현황을 불러왔습니다.", "info");
+            } catch (e) {
+                showToast("제출 현황을 불러오지 못했습니다.", "error");
+            }
+        }
+
+        function switchToAdminView() {
+            document.getElementById('student-view').classList.add('hidden');
+            document.getElementById('admin-view').classList.remove('hidden');
+
+            const btnStudent = document.getElementById('btn-mode-student');
+            const btnAdmin = document.getElementById('btn-mode-admin');
+            const lockIcon = document.getElementById('admin-lock-icon');
+
+            btnStudent.className = "px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all flex items-center gap-1.5 text-slate-600 hover:text-slate-900";
+            btnAdmin.className = "px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all flex items-center gap-1.5 bg-slate-900 text-white shadow-sm";
+            lockIcon.className = "fa-solid fa-lock-open text-xs text-amber-400";
+            document.getElementById('header-submission-count').classList.remove('hidden');
+
+            renderAdminDashboard();
+            refreshAdminData(true);
+        }
+
+        function switchToStudentMode() {
+            document.getElementById('admin-view').classList.add('hidden');
+            document.getElementById('student-view').classList.remove('hidden');
+
+            const btnStudent = document.getElementById('btn-mode-student');
+            const btnAdmin = document.getElementById('btn-mode-admin');
+
+            btnStudent.className = "px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all flex items-center gap-1.5 bg-white text-brand-700 shadow-sm";
+            btnAdmin.className = "px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all flex items-center gap-1.5 text-slate-600 hover:text-slate-900";
+        }
+
+        function lockAdminMode() {
+            appState.isAdminAuthenticated = false;
+            appState.adminPin = null;
+            appState.submissions = [];
+            document.getElementById('header-submission-count').classList.add('hidden');
+            document.getElementById('admin-lock-icon').className = "fa-solid fa-lock text-xs";
+            switchToStudentMode();
+            showToast("관리자 모드가 잠금 처리되었습니다.", "info");
+        }
+
+        /**
+         * 8. Admin Dashboard Rendering & Actions
+         */
+        function renderAdminDashboard() {
+            const subs = appState.submissions;
+            updateSubmissionCountBadge();
+
+            // 1. Update KPI Cards
+            document.getElementById('stat-total-count').textContent = `${subs.length}명`;
+
+            const alignedCount = subs.filter(s => s.alignmentStatus === '일치').length;
+            const alignRate = subs.length > 0 ? Math.round((alignedCount / subs.length) * 100) : 0;
+            document.getElementById('stat-alignment-rate').textContent = `${alignRate}%`;
+            document.getElementById('stat-alignment-sub').textContent = `전체 ${subs.length}명 중 ${alignedCount}명 일치`;
+
+            // Count frequency by CareerNet field
+            const fieldCounts = {};
+            subs.forEach(s => {
+                fieldCounts[s.fieldName] = (fieldCounts[s.fieldName] || 0) + 1;
+            });
+
+            const sortedFields = Object.entries(fieldCounts).sort((a, b) => b[1] - a[1]);
+            if (sortedFields.length > 0) {
+                document.getElementById('stat-top-field').textContent = sortedFields[0][0];
+                document.getElementById('stat-top-field-count').textContent = `${sortedFields[0][1]}명 선택`;
+            } else {
+                document.getElementById('stat-top-field').textContent = "-";
+                document.getElementById('stat-top-field-count').textContent = "0명 선택";
+            }
+
+            const reviewedCount = subs.filter(s => s.teacherNote && s.teacherNote.trim().length > 0).length;
+            document.getElementById('stat-teacher-reviewed').textContent = `${reviewedCount}건`;
+
+            // 2. Render Distribution Bars
+            const distBox = document.getElementById('admin-distribution-bars');
+            if (sortedFields.length === 0) {
+                distBox.innerHTML = `<p class="text-xs text-slate-400">제출된 데이터가 없습니다.</p>`;
+            } else {
+                distBox.innerHTML = sortedFields.map(([fName, count]) => {
+                    const pct = Math.round((count / subs.length) * 100);
+                    return `
+                        <div class="space-y-1">
+                            <div class="flex justify-between text-xs font-medium">
+                                <span class="text-slate-700 truncate pr-2">${escapeHtml(fName)}</span>
+                                <span class="text-slate-900 font-bold shrink-0">${count}명 (${pct}%)</span>
+                            </div>
+                            <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                                <div class="h-full bg-brand-600 rounded-full transition-all duration-300" style="width: ${pct}%"></div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            // 3. Filter & Render Table
+            const searchQuery = document.getElementById('admin-search-input').value.trim().toLowerCase();
+            const gradeFilter = document.getElementById('admin-grade-filter').value;
+            const fieldFilter = document.getElementById('admin-field-filter').value;
+
+            const filtered = subs.filter(s => {
+                const matchSearch = !searchQuery ||
+                    s.studentId.toLowerCase().includes(searchQuery) ||
+                    s.studentName.toLowerCase().includes(searchQuery) ||
+                    s.specificJob.toLowerCase().includes(searchQuery) ||
+                    s.fieldName.toLowerCase().includes(searchQuery);
+
+                const matchGrade = gradeFilter === 'ALL' || s.studentId.startsWith(gradeFilter);
+                const matchField = fieldFilter === 'ALL' || s.fieldId === fieldFilter;
+
+                return matchSearch && matchGrade && matchField;
+            });
+
+            const tbody = document.getElementById('admin-table-body');
+            const emptyState = document.getElementById('admin-empty-state');
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            tbody.innerHTML = filtered.map(s => {
+                let statusBadge = `<span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700">일치</span>`;
+                if (s.alignmentStatus === '보완권장') {
+                    statusBadge = `<span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-700">보완권장</span>`;
+                } else if (s.alignmentStatus === '탐색단계') {
+                    statusBadge = `<span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-blue-100 text-blue-700">탐색단계</span>`;
+                }
+
+                const noteBadge = s.teacherNote && s.teacherNote.trim()
+                    ? `<span class="inline-flex items-center gap-1 text-xs font-semibold text-brand-700 bg-brand-50 px-2 py-0.5 rounded-md"><i class="fa-solid fa-check"></i>완료</span>`
+                    : `<span class="text-xs text-slate-400">미작성</span>`;
+
+                return `
+                    <tr class="hover:bg-slate-50/90 transition-colors">
+                        <td class="py-3.5 px-4 font-bold text-slate-900 whitespace-nowrap">${escapeHtml(s.studentId)}</td>
+                        <td class="py-3.5 px-4 font-semibold text-slate-800 whitespace-nowrap">${escapeHtml(s.studentName)}</td>
+                        <td class="py-3.5 px-4 text-xs font-medium text-brand-700 max-w-[210px]">
+                            <span class="inline-block bg-brand-50 border border-brand-100 px-2.5 py-1 rounded-lg">${escapeHtml(s.fieldName)}</span>
+                        </td>
+                        <td class="py-3.5 px-4 font-medium text-slate-800 whitespace-nowrap">${escapeHtml(s.specificJob)}</td>
+                        <td class="py-3.5 px-4 whitespace-nowrap">${statusBadge}</td>
+                        <td class="py-3.5 px-4 whitespace-nowrap">${noteBadge}</td>
+                        <td class="py-3.5 px-4 text-xs text-slate-500 whitespace-nowrap">${escapeHtml(s.submittedAt)}</td>
+                        <td class="py-3.5 px-4 text-right whitespace-nowrap space-x-1">
+                            <button onclick="openAdminDetailModal('${s.id}')" class="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-700 text-white text-xs font-semibold transition-colors">
+                                상세·피드백
+                            </button>
+                            <button onclick="confirmDeleteSubmission('${s.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors" title="삭제">
+                                <i class="fa-solid fa-trash-can text-xs"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function openAdminDetailModal(subId) {
+            const record = appState.submissions.find(s => s.id === subId);
+            if (!record) return;
+
+            appState.activeEditingId = subId;
+            document.getElementById('detail-modal-title').textContent = `${record.studentId} ${record.studentName} (${record.specificJob})`;
+
+            const body = document.getElementById('detail-modal-body');
+            body.innerHTML = `
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200">
+                    <div>
+                        <span class="text-xs text-slate-500 block">커리어넷 표준 직업군</span>
+                        <span class="font-bold text-brand-700">${escapeHtml(record.fieldName)}</span>
+                    </div>
+                    <div>
+                        <span class="text-xs text-slate-500 block">세부 희망직업 / 제출일시</span>
+                        <span class="font-semibold text-slate-800">${escapeHtml(record.specificJob)}</span>
+                        <span class="text-xs text-slate-400 ml-1">(${record.submittedAt})</span>
+                    </div>
+                </div>
+
+                <div class="space-y-1.5">
+                    <label class="text-xs font-bold text-slate-700 uppercase tracking-wider">학생 작성 진로 희망 사유 및 계획</label>
+                    <div class="p-4 rounded-xl bg-white border border-slate-200 text-slate-800 leading-relaxed whitespace-pre-line">
+                        ${escapeHtml(record.reason)}
+                    </div>
+                </div>
+
+                <div class="space-y-1.5">
+                    <label class="text-xs font-bold text-emerald-700 uppercase tracking-wider flex items-center gap-1.5">
+                        <i class="fa-solid fa-sparkles"></i>
+                        <span>커리어넷 시스템 피드백 요약 (${escapeHtml(record.alignmentStatus)})</span>
+                    </label>
+                    <div class="p-4 rounded-xl bg-emerald-50/60 border border-emerald-200 text-slate-700 text-xs sm:text-sm leading-relaxed">
+                        ${escapeHtml(record.feedbackSummary || "생성된 피드백이 없습니다.")}
+                    </div>
+                </div>
+
+                <div class="space-y-1.5">
+                    <label for="teacher-note-textarea" class="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
+                        <i class="fa-solid fa-chalkboard-user text-brand-600"></i>
+                        <span>담임·진로교사 확인 및 지도 메모</span>
+                    </label>
+                    <textarea id="teacher-note-textarea" rows="3" placeholder="학생의 진로 희망 사항에 대한 교사 관찰 의견이나 생활기록부 참고 메모를 입력하세요."
+                        class="w-full p-3 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">${escapeHtml(record.teacherNote || "")}</textarea>
+                </div>
+            `;
+
+            const modal = document.getElementById('admin-detail-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeAdminDetailModal() {
+            appState.activeEditingId = null;
+            const modal = document.getElementById('admin-detail-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function saveTeacherNote() {
+            if (!appState.activeEditingId) return;
+            const record = appState.submissions.find(s => s.id === appState.activeEditingId);
+            if (!record) return;
+
+            const noteVal = document.getElementById('teacher-note-textarea').value.trim();
+            callRpc('career_admin_note', { p_pin: appState.adminPin, p_id: record.id, p_note: noteVal })
+                .then(ok => {
+                    if (!ok) throw new Error('fail');
+                    record.teacherNote = noteVal;
+                    closeAdminDetailModal();
+                    renderAdminDashboard();
+                    showToast("교사 피드백 메모가 저장되었습니다.", "success");
+                })
+                .catch(() => showToast("메모 저장에 실패했습니다.", "error"));
+        }
+
+        function confirmDeleteSubmission(subId) {
+            const record = appState.submissions.find(s => s.id === subId);
+            if (!record) return;
+
+            document.getElementById('confirm-modal-message').textContent =
+                `${record.studentId} ${record.studentName} 학생의 진로희망 기록을 삭제하시겠습니까?`;
+
+            const proceedBtn = document.getElementById('btn-confirm-proceed');
+            proceedBtn.onclick = async function () {
+                try {
+                    const ok = await callRpc('career_admin_delete', { p_pin: appState.adminPin, p_id: subId });
+                    if (!ok) throw new Error('fail');
+                    appState.submissions = appState.submissions.filter(s => s.id !== subId);
+                    closeConfirmModal();
+                    renderAdminDashboard();
+                    showToast("학생 기록이 삭제되었습니다.", "info");
+                } catch (e) {
+                    closeConfirmModal();
+                    showToast("삭제에 실패했습니다.", "error");
+                }
+            };
+
+            const modal = document.getElementById('custom-confirm-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeConfirmModal() {
+            const modal = document.getElementById('custom-confirm-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        /**
+         * Export Admin Table to UTF-8 BOM CSV for Excel compatibility
+         */
+        function exportSubmissionsToCSV() {
+            if (appState.submissions.length === 0) {
+                showToast("내보낼 데이터가 없습니다.", "warning");
+                return;
+            }
+
+            const headers = ["학번", "이름", "커리어넷_진로희망분야", "세부희망직업", "분류진단", "진로희망사유", "AI피드백요약", "교사메모", "제출일시"];
+            const rows = appState.submissions.map(s => [
+                s.studentId,
+                s.studentName,
+                s.fieldName,
+                s.specificJob,
+                s.alignmentStatus,
+                s.reason.replace(/\r?\n/g, ' '),
+                (s.feedbackSummary || '').replace(/\r?\n/g, ' '),
+                (s.teacherNote || '').replace(/\r?\n/g, ' '),
+                s.submittedAt
+            ]);
+
+            const csvContent = "\uFEFF" + [headers, ...rows]
+                .map(row => row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(","))
+                .join("\n");
+
+            const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.setAttribute("href", url);
+            link.setAttribute("download", `커리어넷_진로희망_제출현황_${new Date().toISOString().slice(0, 10)}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+
+            showToast("엑셀(CSV) 파일이 다운로드되었습니다.", "success");
+        }
+
+        /**
+         * 9. Utility Functions
+         */
+        function getFieldById(id) {
+            return CAREERNET_FIELDS.find(f => f.id === id) || null;
+        }
+
+        function updateSubmissionCountBadge() {
+            document.getElementById('header-submission-count').textContent = appState.submissions.length;
+        }
+
+        function formatTimestamp(value) {
+            const d = value ? new Date(value) : new Date();
+            if (isNaN(d.getTime())) return String(value || '');
+            const yyyy = d.getFullYear();
+            const mm = String(d.getMonth() + 1).padStart(2, '0');
+            const dd = String(d.getDate()).padStart(2, '0');
+            const hh = String(d.getHours()).padStart(2, '0');
+            const min = String(d.getMinutes()).padStart(2, '0');
+            return `${yyyy}-${mm}-${dd} ${hh}:${min}`;
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
+        function showToast(message, type = "info") {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+
+            let styles = "bg-slate-900 text-white border-slate-700";
+            let icon = "fa-circle-info text-blue-400";
+
+            if (type === "success") {
+                styles = "bg-emerald-900 text-white border-emerald-700";
+                icon = "fa-circle-check text-emerald-400";
+            } else if (type === "warning") {
+                styles = "bg-amber-900 text-white border-amber-700";
+                icon = "fa-triangle-exclamation text-amber-400";
+            } else if (type === "error") {
+                styles = "bg-rose-900 text-white border-rose-700";
+                icon = "fa-circle-exclamation text-rose-400";
+            }
+
+            toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl border shadow-lg text-xs sm:text-sm font-medium animate-fade-in ${styles}`;
+            toast.innerHTML = `<i class="fa-solid ${icon}"></i><span>${escapeHtml(message)}</span>`;
+
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transition = 'opacity 0.25s ease';
+                setTimeout(() => toast.remove(), 250);
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
