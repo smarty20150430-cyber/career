@@ -286,6 +286,11 @@
                             </div>
                         </div>
 
+                        <!-- Inline validation message -->
+                        <div id="form-alert" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-200 text-sm font-semibold text-rose-700 flex items-center gap-2">
+                            <i class="fa-solid fa-circle-exclamation"></i><span id="form-alert-text"></span>
+                        </div>
+
                         <!-- Action Buttons -->
                         <div class="pt-3 border-t border-slate-100 flex flex-col sm:flex-row gap-3">
                             <button type="button" id="btn-get-feedback" onclick="generateCareerFeedback()"
@@ -303,7 +308,7 @@
                 </div>
 
                 <!-- RIGHT COLUMN: CareerNet AI Feedback & Alignment Panel (5 cols on lg) -->
-                <div class="lg:col-span-5 space-y-5">
+                <div id="feedback-panel" class="lg:col-span-5 space-y-5 lg:sticky lg:top-20 scroll-mt-20">
                     <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
                         <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-4">
                             <div class="flex items-center gap-2">
@@ -1078,6 +1083,34 @@
             checkInstantAlignment();
         }
 
+        // 입력 누락 시: 버튼 바로 위 빨간 안내 + 해당 칸 빨간 테두리 + 그 칸으로 스크롤
+        function showFormError(fieldElId, message) {
+            const box = document.getElementById('form-alert');
+            document.getElementById('form-alert-text').textContent = message;
+            box.classList.remove('hidden');
+            const el = document.getElementById(fieldElId);
+            if (el) {
+                el.classList.add('ring-2', 'ring-rose-400', 'border-rose-400');
+                el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                setTimeout(() => el.focus({ preventScroll: true }), 300);
+                const clear = () => {
+                    el.classList.remove('ring-2', 'ring-rose-400', 'border-rose-400');
+                    box.classList.add('hidden');
+                };
+                el.addEventListener('input', clear, { once: true });
+                el.addEventListener('change', clear, { once: true });
+            }
+            showToast(message, "warning");
+        }
+
+        function scrollToFeedbackPanel() {
+            const panel = document.getElementById('feedback-panel');
+            const rect = panel.getBoundingClientRect();
+            if (rect.top < 70 || rect.top > window.innerHeight - 120) {
+                panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+        }
+
         function updateCharCount() {
             const textarea = document.getElementById('career-reason');
             const counter = document.getElementById('reason-char-count');
@@ -1145,6 +1178,7 @@
             document.getElementById('careernet-guide-card').classList.add('hidden');
             document.getElementById('keyword-search-results').classList.add('hidden');
             document.getElementById('realtime-mismatch-box').classList.add('hidden');
+            document.getElementById('form-alert').classList.add('hidden');
             document.getElementById('student-id-hint').innerHTML = `<span>숫자 4~5자리 학번을 입력하세요. (예: 10315)</span>`;
             updateCharCount();
             appState.lastGeneratedFeedback = null;
@@ -1165,20 +1199,18 @@
             const reason = document.getElementById('career-reason').value.trim();
 
             if (!fieldId) {
-                showToast("먼저 커리어넷 진로 희망분야를 선택해주세요.", "warning");
-                document.getElementById('careernet-field').focus();
+                showFormError('careernet-field', "먼저 커리어넷 진로 희망분야를 선택해주세요.");
                 return null;
             }
             if (!specificJob && fieldId !== 'undecided') {
-                showToast("세부 희망 직업을 입력해주세요.", "warning");
-                document.getElementById('specific-job').focus();
+                showFormError('specific-job', "세부 희망 직업을 입력해주세요.");
                 return null;
             }
             if (reason.length < 10) {
-                showToast("진로 희망 사유를 최소 10자 이상 구체적으로 작성해주세요.", "warning");
-                document.getElementById('career-reason').focus();
+                showFormError('career-reason', `진로 희망 사유를 최소 10자 이상 작성해주세요. (현재 ${reason.length}자)`);
                 return null;
             }
+            document.getElementById('form-alert').classList.add('hidden');
 
             const field = getFieldById(fieldId);
             const betterField = detectBestMatchingField(specificJob, fieldId);
@@ -1187,6 +1219,7 @@
             document.getElementById('feedback-empty-state').classList.add('hidden');
             document.getElementById('feedback-result-container').classList.add('hidden');
             document.getElementById('feedback-loading-state').classList.remove('hidden');
+            scrollToFeedbackPanel();
 
             const btnFeedback = document.getElementById('btn-get-feedback');
             btnFeedback.disabled = true;
@@ -1362,28 +1395,23 @@
             const reason = document.getElementById('career-reason').value.trim();
 
             if (!studentId) {
-                showToast("학번을 입력해주세요.", "warning");
-                document.getElementById('student-id').focus();
+                showFormError('student-id', "학번을 입력해주세요.");
                 return;
             }
             if (!studentName) {
-                showToast("이름을 입력해주세요.", "warning");
-                document.getElementById('student-name').focus();
+                showFormError('student-name', "이름을 입력해주세요.");
                 return;
             }
             if (!fieldId) {
-                showToast("커리어넷 진로 희망분야를 선택해주세요.", "warning");
-                document.getElementById('careernet-field').focus();
+                showFormError('careernet-field', "커리어넷 진로 희망분야를 선택해주세요.");
                 return;
             }
             if (!specificJob && fieldId !== 'undecided') {
-                showToast("세부 희망 직업을 입력해주세요.", "warning");
-                document.getElementById('specific-job').focus();
+                showFormError('specific-job', "세부 희망 직업을 입력해주세요.");
                 return;
             }
             if (reason.length < 10) {
-                showToast("진로 희망 사유를 최소 10자 이상 작성해주세요.", "warning");
-                document.getElementById('career-reason').focus();
+                showFormError('career-reason', `진로 희망 사유를 최소 10자 이상 작성해주세요. (현재 ${reason.length}자)`);
                 return;
             }
 
